@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+
+<html lang="ar" dir="rtl">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<meta name="theme-color" content="#101827">
+
+<title>My Money Tracker</title>
+
+<style>
+
+*{box-sizing:border-box}
+
+body{margin:0;background:#101827;color:#fff;font-family:Arial,sans-serif;padding:18px}
+
+h1{text-align:center;color:#60a5fa;font-size:25px}
+
+h2{font-size:18px}
+
+.card{background:#1e293b;padding:16px;border-radius:15px;margin:14px 0}
+
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+.stat{background:#273449;padding:14px;border-radius:12px;text-align:center}
+
+.stat strong{display:block;margin-top:10px;font-size:19px}
+
+.green{color:#4ade80}.red{color:#fb7185}.blue{color:#60a5fa}
+
+input,select,button{width:100%;padding:13px;margin:7px 0;border-radius:9px;border:1px solid #475569;font-size:16px}
+
+input,select{background:#0f172a;color:white}
+
+button{background:#2563eb;color:white;border:0;font-weight:bold}
+
+button.delete{background:#be123c;width:auto;padding:7px 12px}
+
+.item{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #475569;padding:12px 0;gap:8px}
+
+.small{font-size:12px;color:#cbd5e1}
+
+</style>
+
+</head>
+
+<body>
+
+<h1>💰 My Money Tracker</h1>
+
+<p style="text-align:center;color:#94a3b8">إدارة دخلك ومصاريفك الشهرية</p>
+
+<div class="card">
+
+<h2>📅 الشهر</h2>
+
+<input type="month" id="month">
+
+</div>
+
+<div class="stats">
+
+<div class="stat">إجمالي الدخل<strong class="green" id="incomeTotal">0 ج.م</strong></div>
+
+<div class="stat">إجمالي المصروفات<strong class="red" id="expenseTotal">0 ج.م</strong></div>
+
+<div class="stat" style="grid-column:span 2">المتبقي<strong class="blue" id="balance">0 ج.م</strong></div>
+
+</div>
+
+<div class="card">
+
+<h2>➕ تسجيل دخل جديد</h2>
+
+<input id="incomeName" placeholder="البيان (مرتب، حافز، مكافأة...)">
+
+<input id="incomeAmount" type="number" placeholder="المبلغ بالجنيه">
+
+<button onclick="addIncome()">إضافة الدخل</button>
+
+</div>
+
+<div class="card">
+
+<h2>➖ تسجيل مصروف جديد</h2>
+
+<input id="expenseName" placeholder="بيان المصروف">
+
+<input id="expenseAmount" type="number" placeholder="المبلغ بالجنيه">
+
+<select id="category">
+
+<option>مصاريف الأسرة</option>
+
+<option>أكل وشرب</option>
+
+<option>مواصلات وبنزين</option>
+
+<option>فواتير</option>
+
+<option>صحة وعلاج</option>
+
+<option>تسوق</option>
+
+<option>ترفيه</option>
+
+<option>أخرى</option>
+
+</select>
+
+<button onclick="addExpense()">إضافة المصروف</button>
+
+</div>
+
+<div class="card">
+
+<h2>📊 تفاصيل الدخل</h2>
+
+<div id="incomeList"></div>
+
+</div>
+
+<div class="card">
+
+<h2>📋 تفاصيل المصروفات</h2>
+
+<div id="expenseList"></div>
+
+</div>
+
+<div class="card">
+
+<h2>💾 النسخ الاحتياطي</h2>
+
+<button onclick="backup()">تصدير نسخة احتياطية</button>
+
+<input type="file" id="restoreFile" accept=".json">
+
+<button onclick="restore()">استعادة نسخة احتياطية</button>
+
+<p class="small">بياناتك محفوظة على جهازك، ويمكنك الاحتفاظ بنسخة احتياطية منها.</p>
+
+</div>
+
+<script>
+
+let data=JSON.parse(localStorage.getItem('moneyData')||'{"incomes":[],"expenses":[]}');
+
+const $=id=>document.getElementById(id);
+
+const today=new Date();
+
+$('month').value=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0');
+
+function save(){
+
+ localStorage.setItem('moneyData',JSON.stringify(data));
+
+ render();
+
+}
+
+function addIncome(){
+
+ let name=$('incomeName').value.trim();
+
+ let amount=Number($('incomeAmount').value);
+
+ if(!name||amount<=0)return alert('اكتب البيان والمبلغ بشكل صحيح');
+
+ data.incomes.push({id:Date.now(),name,amount,date:$('month').value});
+
+ $('incomeName').value='';
+
+ $('incomeAmount').value='';
+
+ save();
+
+}
+
+function addExpense(){
+
+ let name=$('expenseName').value.trim();
+
+ let amount=Number($('expenseAmount').value);
+
+ if(!name||amount<=0)return alert('اكتب البيان والمبلغ بشكل صحيح');
+
+ data.expenses.push({
+
+ id:Date.now(),name,amount,
+
+ category:$('category').value,
+
+ date:$('month').value
+
+ });
+
+ $('expenseName').value='';
+
+ $('expenseAmount').value='';
+
+ save();
+
+}
+
+function removeItem(type,id){
+
+ if(confirm('هل تريد حذف هذا السجل؟')){
+
+ data[type]=data[type].filter(x=>x.id!==id);
+
+ save();
+
+ }
+
+}
+
+function render(){
+
+ let month=$('month').value;
+
+ let incomes=data.incomes.filter(x=>x.date===month);
+
+ let expenses=data.expenses.filter(x=>x.date===month);
+
+ let totalIn=incomes.reduce((s,x)=>s+x.amount,0);
+
+ let totalOut=expenses.reduce((s,x)=>s+x.amount,0);
+
+ const money=n=>n.toLocaleString('en-US')+' ج.م';
+
+ $('incomeTotal').textContent=money(totalIn);
+
+ $('expenseTotal').textContent=money(totalOut);
+
+ $('balance').textContent=money(totalIn-totalOut);
+
+ $('balance').style.color=totalIn-totalOut<0?'#fb7185':'#60a5fa';
+
+ $('incomeList').innerHTML=incomes.map(x=>`
+
+ <div class="item">
+
+ <div>${x.name}<br><span class="small">${money(x.amount)}</span></div>
+
+ <button class="delete" onclick="removeItem('incomes',${x.id})">حذف</button>
+
+ </div>`).join('')||'<p class="small">لا يوجد دخل مسجل لهذا الشهر</p>';
+
+ $('expenseList').innerHTML=expenses.map(x=>`
+
+ <div class="item">
+
+ <div>${x.name}<br><span class="small">${x.category} - ${money(x.amount)}</span></div>
+
+ <button class="delete" onclick="removeItem('expenses',${x.id})">حذف</button>
+
+ </div>`).join('')||'<p class="small">لا توجد مصروفات مسجلة لهذا الشهر</p>';
+
+}
+
+$('month').addEventListener('change',render);
+
+function backup(){
+
+ let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+
+ let a=document.createElement('a');
+
+ a.href=URL.createObjectURL(blob);
+
+ a.download='money-backup.json';
+
+ a.click();
+
+ URL.revokeObjectURL(a.href);
+
+}
+
+function restore(){
+
+ let file=$('restoreFile').files[0];
+
+ if(!file)return alert('اختار ملف النسخة الاحتياطية أولاً');
+
+ let reader=new FileReader();
+
+ reader.onload=e=>{
+
+ try{
+
+ let d=JSON.parse(e.target.result);
+
+ if(!Array.isArray(d.incomes)||!Array.isArray(d.expenses))throw Error();
+
+ if(confirm('سيتم استبدال البيانات الحالية. هل تريد الاستمرار؟')){
+
+ data=d;
+
+ save();
+
+ alert('تم استعادة البيانات بنجاح');
+
+ }
+
+ }catch(err){alert('ملف النسخة الاحتياطية غير صالح');}
+
+ };
+
+ reader.readAsText(file);
+
+}
+
+render();
+
+</script>
+
+</body>
+
+</html>
